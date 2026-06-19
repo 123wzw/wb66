@@ -1,0 +1,99 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int             @id @default(autoincrement())
+  username     String          @unique
+  email        String?         @unique
+  passwordHash String
+  avatar       String?
+  bio          String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  pixelChanges PixelChange[]
+  layers       Layer[]
+  sessions     Session[]
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    Int
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Layer {
+  id        Int           @id @default(autoincrement())
+  canvasId  Int
+  name      String
+  zIndex    Int           @default(0)
+  isVisible Boolean       @default(true)
+  isLocked  Boolean       @default(false)
+  opacity   Float         @default(1.0)
+  userId    Int
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  canvas    Canvas        @relation(fields: [canvasId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pixelChanges PixelChange[]
+
+  @@index([canvasId, zIndex])
+  @@index([userId])
+}
+
+model PixelChange {
+  id        Int      @id @default(autoincrement())
+  x         Int
+  y         Int
+  color     String
+  userId    Int
+  canvasId  Int
+  layerId   Int?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  canvas    Canvas   @relation(fields: [canvasId], references: [id], onDelete: Cascade)
+  layer     Layer?   @relation(fields: [layerId], references: [id], onDelete: Cascade)
+
+  @@index([canvasId, x, y])
+  @@index([userId])
+  @@index([createdAt])
+  @@index([layerId])
+}
+
+model Canvas {
+  id          Int           @id @default(autoincrement())
+  name        String
+  width       Int           @default(128)
+  height      Int           @default(128)
+  description String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  isActive    Boolean       @default(true)
+  pixelChanges PixelChange[]
+  layers      Layer[]
+}
+
+model ReferenceArtwork {
+  id          Int      @id @default(autoincrement())
+  name        String
+  author      String?
+  description String?
+  width       Int
+  height      Int
+  imageHash   String   @unique
+  pixelData   Json
+  createdAt   DateTime @default(now())
+
+  @@index([imageHash])
+}
